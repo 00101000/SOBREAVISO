@@ -34,25 +34,29 @@
       background-color: #f8fafc;
       color: #0f172a;
       margin: 0;
+      overflow-x: hidden;
+      max-width: 100%;
     }
 
-    /* Mantém nomes e etiquetas legíveis sem truncar com reticências */
+    /* Evita quebra letra por letra em colunas estreitas no celular */
     .readable-text {
       white-space: normal;
-      overflow-wrap: anywhere;
+      overflow-wrap: normal;
+      word-break: normal;
+      hyphens: none;
     }
 
     /* Grade semanal estruturada de 7 colunas (SEG a DOM) */
     .week-7-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 0.375rem;
+      gap: 0.14rem;
       width: 100%;
     }
 
-    @media (min-width: 768px) {
+    @media (min-width: 640px) {
       .week-7-grid {
-        gap: 0.5rem;
+        gap: 0.45rem;
       }
     }
 
@@ -64,6 +68,7 @@
 
     .day-cell {
       min-width: 0;
+      overflow: hidden;
       transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
     }
 
@@ -77,12 +82,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
-
-  <!-- CABEÇALHO COMPACTO E CONTROLES PRINCIPAIS -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-3 space-y-2.5">
-      <!-- Linha superior: Título, Foco por Pessoa e Restaurar Escala -->
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased overflow-x-hidden">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-900 readable-text">
@@ -143,6 +143,8 @@
             Desligado: os cliques nos dias não alteram a escala.
           </span>
         </div>
+      </div>
+
       <!-- Terceira linha: Seletor de períodos (Todos + Dez/2026 a Dez/2027) -->
       <div id="monthSelectorBar" class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
         <!-- Pílulas renderizadas por JavaScript -->
@@ -158,6 +160,10 @@
   </main>
 
   <script>
+    const WORK_SHIFT_LABEL = "08h-12h / 14h-18h";
+    const WEEK_HEADERS_SEG_DOM = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
+    const WEEKDAY_SHORT_PT = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+
     /**
      * Períodos de 10/12/2026 a 31/12/2027 em Português do Brasil.
      * De 10/12/2026 a 31/01/2027 constam na Planilha (Escala_5x2_Davi_Eduardo.xlsx);
@@ -179,135 +185,115 @@
       { key: "2027-12", year: 2027, month: 12, name: "Dezembro", short: "Dez/27", tag: "Projeção", startDay: 1 }
     ];
 
-    const WEEKDAY_SHORT_PT = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
-    const WEEK_HEADERS_SEG_DOM = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
-
-    const WORK_SHIFT_LABEL = "08h-12h / 14h-18h";
-
-    /**
-     * Dados da Planilha (Escala_5x2_Davi_Eduardo.xlsx) de 10/12/2026 até 31/01/2027.
-     */
-    const SPREADSHEET_BASE = {
-      "2026-12-10": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2026-12-11": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2026-12-12": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: "Folga", daviOncall: "18h–24h", eduardoOncall: "", note: "" },
-      "2026-12-13": { daviStatus: "Folga", eduardoStatus: "Folga", daviOncall: "", eduardoOncall: "", note: "" },
-      "2026-12-14": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2026-12-15": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2026-12-16": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2026-12-17": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2026-12-18": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2026-12-19": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–24h", note: "" },
-      "2026-12-20": { daviStatus: "Folga", eduardoStatus: "Folga", daviOncall: "", eduardoOncall: "", note: "" },
-      "2026-12-21": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: "Folga", daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2026-12-22": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2026-12-23": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2026-12-24": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2026-12-25": { daviStatus: "Feriado", eduardoStatus: "Feriado", daviOncall: "", eduardoOncall: "", note: "Natal" },
-      "2026-12-26": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: "Folga", daviOncall: "18h–24h", eduardoOncall: "", note: "" },
-      "2026-12-27": { daviStatus: "Folga", eduardoStatus: "Folga", daviOncall: "", eduardoOncall: "", note: "" },
-      "2026-12-28": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2026-12-29": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2026-12-30": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2026-12-31": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-
-      "2027-01-01": { daviStatus: "Feriado", eduardoStatus: "Feriado", daviOncall: "", eduardoOncall: "", note: "Ano Novo" },
-      "2027-01-02": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–24h", note: "" },
-      "2027-01-03": { daviStatus: "Folga", eduardoStatus: "Folga", daviOncall: "", eduardoOncall: "", note: "" },
-      "2027-01-04": { daviStatus: "Folga", eduardoStatus: "Feriado", daviOncall: "", eduardoOncall: "", note: "Feriado (segunda)" },
-      "2027-01-05": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "Folga extra Davi" },
-      "2027-01-06": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-07": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-08": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-09": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: "Folga", daviOncall: "18h–24h", eduardoOncall: "", note: "" },
-      "2027-01-10": { daviStatus: "Folga", eduardoStatus: "Folga", daviOncall: "", eduardoOncall: "", note: "" },
-      "2027-01-11": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-12": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-13": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-14": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-15": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-16": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–24h", note: "" },
-      "2027-01-17": { daviStatus: "Folga", eduardoStatus: "Folga", daviOncall: "", eduardoOncall: "", note: "" },
-      "2027-01-18": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: "Folga", daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-19": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-20": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-21": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-22": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-23": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: "Folga", daviOncall: "18h–24h", eduardoOncall: "", note: "" },
-      "2027-01-24": { daviStatus: "Folga", eduardoStatus: "Folga", daviOncall: "", eduardoOncall: "", note: "" },
-      "2027-01-25": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-26": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-27": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-28": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "18h–08h", eduardoOncall: "", note: "" },
-      "2027-01-29": { daviStatus: WORK_SHIFT_LABEL, eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "" },
-      "2027-01-30": { daviStatus: "Folga", eduardoStatus: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–24h", note: "" },
-      "2027-01-31": { daviStatus: "Folga", eduardoStatus: "Folga", daviOncall: "", eduardoOncall: "", note: "" }
-    };
-
-    /**
-     * Feriados de 2027 considerados na projeção (incluindo feriados em segunda-feira:
-     * 08/02 -> folga compensatória extra para Eduardo (Mesquita);
-     * 15/11 -> folga compensatória extra para Eduardo (Mesquita)).
-     */
     const HOLIDAYS_PROJECTION_2027 = {
-      "2027-02-08": { name: "Feriado (segunda)", blocksWork: true },
-      "2027-02-09": { name: "Feriado", blocksWork: true },
-      "2027-03-26": { name: "Feriado", blocksWork: true },
-      "2027-04-21": { name: "Feriado", blocksWork: true },
-      "2027-05-01": { name: "Feriado", blocksWork: false },
-      "2027-09-07": { name: "Feriado", blocksWork: true },
-      "2027-10-12": { name: "Feriado", blocksWork: true },
-      "2027-11-02": { name: "Feriado", blocksWork: true },
-      "2027-11-15": { name: "Feriado (segunda)", blocksWork: true },
-      "2027-11-20": { name: "Feriado", blocksWork: false },
-      "2027-12-25": { name: "Feriado", blocksWork: false }
+      "2027-02-08": { name: "Ponto facultativo – Carnaval (segunda)", blocksWork: true },
+      "2027-02-09": { name: "Feriado/Ponto facultativo – Carnaval (terça)", blocksWork: true },
+      "2027-04-02": { name: "Feriado – Paixão de Cristo (Sexta-feira Santa)", blocksWork: true },
+      "2027-04-21": { name: "Feriado nacional – Tiradentes", blocksWork: true },
+      "2027-05-01": { name: "Feriado nacional – Dia do Trabalhador", blocksWork: true },
+      "2027-05-27": { name: "Feriado/Ponto facultativo – Corpus Christi", blocksWork: true },
+      "2027-06-18": { name: "Feriado estadual – Aniversário de RO", blocksWork: true },
+      "2027-09-07": { name: "Feriado nacional – Independência do Brasil", blocksWork: true },
+      "2027-10-12": { name: "Feriado nacional – Nossa Senhora Aparecida", blocksWork: true },
+      "2027-11-02": { name: "Feriado nacional – Finados", blocksWork: true },
+      "2027-11-15": { name: "Feriado nacional – Proclamação da República", blocksWork: true },
+      "2027-11-20": { name: "Feriado nacional – Dia da Consciência Negra", blocksWork: true },
+      "2027-12-25": { name: "Feriado nacional – Natal", blocksWork: true }
     };
 
-    function formatIso(year, month, day) {
-      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    }
-
-    function formatDayMonth(month, day) {
-      return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}`;
-    }
+    const PLANILHA_FIXED_OVERRIDES = {
+      "2026-12-25": { davi: "Feriado", eduardo: "Feriado", daviOncall: "", eduardoOncall: "", note: "Feriado – Natal" },
+      "2027-01-01": { davi: "Feriado", eduardo: "Feriado", daviOncall: "", eduardoOncall: "", note: "Feriado – Confraternização Universal" },
+      "2027-01-04": { davi: "Folga", eduardo: "Feriado", daviOncall: "", eduardoOncall: "", note: "Feriado estadual – Criação de RO" },
+      "2027-01-05": { davi: "Folga", eduardo: WORK_SHIFT_LABEL, daviOncall: "", eduardoOncall: "18h–08h", note: "Folga extra do Davi: feriado de 04/01" }
+    };
 
     function isWorking(status) {
       return status === WORK_SHIFT_LABEL;
     }
 
-    /**
-     * Calcula a escala completa de 10/12/2026 até 31/12/2027 aplicando bloqueios manuais
-     * de Folga / Trabalha e recalculando folgas compensatórias extras em feriados na segunda-feira
-     * e rotação de sobreaviso.
-     */
-    function buildScheduleRange(blockedMap = {}) {
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function toIsoDate(year, month, day) {
+      return `${year}-${pad2(month)}-${pad2(day)}`;
+    }
+
+    function formatDayMonth(month, day) {
+      return `${pad2(day)}/${pad2(month)}`;
+    }
+
+    function getDaysInMonth(year, month) {
+      return new Date(year, month, 0).getDate();
+    }
+
+    function buildScheduleRange(blockedMap) {
       const days = [];
-      let weekdayOncallTurn = "Davi";
+      const cycleAnchor = new Date(2026, 11, 28); // 28/12/2026 (segunda-feira)
       const extraCompOffQueue = { Davi: 0, Eduardo: 0 };
-      const cycleAnchor = new Date(2026, 11, 28); // Segunda-feira âncora (semana par = Eduardo no sábado)
+      let weekdayOncallTurn = "Davi";
 
       for (const period of PERIODS_SCHEDULE) {
-        const totalDays = new Date(period.year, period.month, 0).getDate();
-
+        const totalDays = getDaysInMonth(period.year, period.month);
         for (let day = period.startDay; day <= totalDays; day++) {
-          const iso = formatIso(period.year, period.month, day);
           const dateObj = new Date(period.year, period.month - 1, day);
-          const dow = dateObj.getDay(); // 0=DOM, 1=SEG, ..., 6=SÁB
+          const iso = toIsoDate(period.year, period.month, day);
+          const dow = dateObj.getDay(); // 0 = DOM .. 6 = SÁB
           const manual = blockedMap[iso] || { davi: false, eduardo: false };
 
-          let daviStatus = WORK_SHIFT_LABEL;
-          let eduardoStatus = WORK_SHIFT_LABEL;
+          let daviStatus = "Folga";
+          let eduardoStatus = "Folga";
           let daviOncall = "";
           let eduardoOncall = "";
           let note = "";
 
-          if (period.tag === "Planilha" && SPREADSHEET_BASE[iso]) {
-            const base = SPREADSHEET_BASE[iso];
-            daviStatus = base.daviStatus;
-            eduardoStatus = base.eduardoStatus;
-            daviOncall = base.daviOncall;
-            eduardoOncall = base.eduardoOncall;
-            note = base.note;
+          if (period.tag === "Planilha") {
+            const fixed = PLANILHA_FIXED_OVERRIDES[iso];
+            if (fixed) {
+              daviStatus = fixed.davi;
+              eduardoStatus = fixed.eduardo;
+              daviOncall = fixed.daviOncall;
+              eduardoOncall = fixed.eduardoOncall;
+              note = fixed.note;
+            } else if (dow === 0) {
+              daviStatus = "Folga";
+              eduardoStatus = "Folga";
+            } else if (dow === 6) {
+              const satWeekIdx = Math.floor((dateObj - new Date(2026, 11, 12)) / (7 * 86400000));
+              if (satWeekIdx % 2 === 0) {
+                daviStatus = WORK_SHIFT_LABEL;
+                eduardoStatus = "Folga";
+                daviOncall = "18h–24h";
+              } else {
+                daviStatus = "Folga";
+                eduardoStatus = WORK_SHIFT_LABEL;
+                eduardoOncall = "18h–24h";
+              }
+            } else {
+              daviStatus = WORK_SHIFT_LABEL;
+              eduardoStatus = WORK_SHIFT_LABEL;
+              if (dow === 1) {
+                const monWeekIdx = Math.floor((dateObj - new Date(2026, 11, 14)) / (7 * 86400000));
+                if (monWeekIdx % 2 === 0) {
+                  daviStatus = WORK_SHIFT_LABEL;
+                  eduardoStatus = "Folga";
+                  daviOncall = "18h–08h";
+                } else {
+                  daviStatus = "Folga";
+                  eduardoStatus = WORK_SHIFT_LABEL;
+                  eduardoOncall = "18h–08h";
+                }
+              } else {
+                if (weekdayOncallTurn === "Davi") {
+                  daviOncall = "18h–08h";
+                  weekdayOncallTurn = "Eduardo";
+                } else {
+                  eduardoOncall = "18h–08h";
+                  weekdayOncallTurn = "Davi";
+                }
+              }
+            }
 
             if (manual.davi && daviStatus !== "Feriado") {
               daviStatus = daviStatus === "Folga" ? WORK_SHIFT_LABEL : "Folga";
@@ -367,6 +353,9 @@
                   daviStatus = WORK_SHIFT_LABEL;
                   eduardoStatus = "Folga";
                 }
+              } else {
+                daviStatus = WORK_SHIFT_LABEL;
+                eduardoStatus = WORK_SHIFT_LABEL;
               }
 
               if (extraCompOffQueue.Davi > 0 && isWorking(daviStatus)) {
@@ -578,19 +567,21 @@
       let badgeHtml = "";
       if (working) {
         badgeHtml = `
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-extrabold bg-emerald-200 text-emerald-950 border border-emerald-500">
-            Trabalha
+          <span class="inline-flex items-center px-0.5 sm:px-1.5 py-0.5 rounded text-[7px] sm:text-[11px] font-extrabold bg-emerald-200 text-emerald-950 border border-emerald-500 readable-text leading-none">
+            <span class="sm:hidden">Trab</span>
+            <span class="hidden sm:inline">Trabalha</span>
           </span>
         `;
       } else if (isHoliday) {
         badgeHtml = `
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-extrabold bg-rose-200 text-rose-950 border border-rose-500">
-            Feriado
+          <span class="inline-flex items-center px-0.5 sm:px-1.5 py-0.5 rounded text-[7px] sm:text-[11px] font-extrabold bg-rose-200 text-rose-950 border border-rose-500 readable-text leading-none">
+            <span class="sm:hidden">Fer</span>
+            <span class="hidden sm:inline">Feriado</span>
           </span>
         `;
       } else {
         badgeHtml = `
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-extrabold bg-slate-200 text-slate-800 border border-slate-400">
+          <span class="inline-flex items-center px-0.5 sm:px-1.5 py-0.5 rounded text-[7px] sm:text-[11px] font-extrabold bg-slate-200 text-slate-800 border border-slate-400 readable-text leading-none">
             Folga
           </span>
         `;
@@ -598,8 +589,12 @@
 
       const oncallBadge = oncall
         ? (personKey === "Davi"
-            ? `<div class="mt-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-300 text-amber-950 border border-amber-600 readable-text">★ Sobreaviso ${oncall}</span></div>`
-            : `<div class="mt-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-black bg-sky-200 text-sky-950 border border-sky-600 readable-text">★ Sobreaviso ${oncall}</span></div>`)
+            ? `<div class="mt-0.5 sm:mt-1"><span class="inline-flex items-center px-0.5 sm:px-1.5 py-0.5 rounded sm:rounded-full text-[7px] sm:text-[10px] font-black bg-amber-300 text-amber-950 border border-amber-600 readable-text leading-none">★<span class="sm:hidden"> ${oncall}</span><span class="hidden sm:inline"> Sobreaviso ${oncall}</span></span></div>`
+            : `<div class="mt-0.5 sm:mt-1"><span class="inline-flex items-center px-0.5 sm:px-1.5 py-0.5 rounded sm:rounded-full text-[7px] sm:text-[10px] font-black bg-sky-200 text-sky-950 border border-sky-600 readable-text leading-none">★<span class="sm:hidden"> ${oncall}</span><span class="hidden sm:inline"> Sobreaviso ${oncall}</span></span></div>`)
+        : "";
+
+      const shiftHtml = working
+        ? `<div class="text-[7px] sm:text-[11px] font-bold text-emerald-950 mt-0.5 leading-tight readable-text"><span class="sm:hidden">08-12<br/>14-18</span><span class="hidden sm:inline">${WORK_SHIFT_LABEL}</span></div>`
         : "";
 
       const ringClass = isFocused
@@ -613,15 +608,15 @@
       return `
         <div
           ${tagAttr}
-          class="p-1.5 sm:p-2 rounded-lg border ${rowBg} ${ringClass} ${muteClass} ${interactiveClass} transition"
+          class="p-0.5 sm:p-2 rounded-md sm:rounded-lg border ${rowBg} ${ringClass} ${muteClass} ${interactiveClass} transition"
         >
-          <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[11px] sm:text-xs font-extrabold text-slate-900 readable-text">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-1">
+            <span class="text-[8px] sm:text-xs font-extrabold text-slate-900 leading-tight readable-text">
               ${label}${isManuallyToggled ? " *" : ""}
             </span>
             ${badgeHtml}
           </div>
-          ${working ? `<div class="text-[10px] sm:text-[11px] font-bold text-emerald-950 mt-0.5 readable-text">${WORK_SHIFT_LABEL}</div>` : ""}
+          ${shiftHtml}
           ${oncallBadge}
         </div>
       `;
@@ -651,7 +646,7 @@
         const weekSlice = cells.slice(i, i + 7);
         const weekCardsHtml = weekSlice.map((cell) => {
           if (!cell) {
-            return `<div class="min-h-[120px] sm:min-h-[146px] rounded-xl bg-slate-50/80 border border-dashed border-slate-200"></div>`;
+            return `<div class="min-h-[82px] sm:min-h-[146px] rounded-md sm:rounded-xl bg-slate-50/80 border border-dashed border-slate-200"></div>`;
           }
 
           const hasAnyOncall = Boolean(cell.daviOncall || cell.eduardoOncall);
@@ -668,26 +663,28 @@
             cardBorder = "border-slate-300 bg-white";
           }
 
+          const eduardoLabel = `<span class="sm:hidden">Edu</span><span class="hidden sm:inline">Eduardo (Mesquita)</span>`;
+
           return `
             <article
               data-card-iso="${cell.iso}"
-              class="day-cell ${isBlockerActiveOnCard ? "blocker-enabled" : ""} min-h-[120px] sm:min-h-[146px] rounded-xl border ${cardBorder} p-1.5 sm:p-2.5 flex flex-col justify-between gap-1.5"
+              class="day-cell ${isBlockerActiveOnCard ? "blocker-enabled" : ""} min-h-[82px] sm:min-h-[146px] rounded-md sm:rounded-xl border ${cardBorder} p-0.5 sm:p-2.5 flex flex-col justify-between gap-0.5 sm:gap-1.5"
             >
-              <div class="space-y-1">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-[10px] font-extrabold uppercase text-slate-500">${cell.weekdayShort}</span>
-                  <span class="text-xs font-black text-slate-900">${cell.dayMonth}</span>
+              <div class="space-y-0.5 sm:space-y-1">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-1">
+                  <span class="text-[7px] sm:text-[10px] font-extrabold uppercase text-slate-500 leading-none">${cell.weekdayShort}</span>
+                  <span class="text-[9px] sm:text-xs font-black text-slate-900 leading-tight">${cell.dayMonth}</span>
                 </div>
                 ${cell.note ? `
-                  <div class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-200 readable-text">
+                  <div class="text-[7px] sm:text-[10px] font-bold px-0.5 sm:px-1.5 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-200 leading-tight readable-text">
                     ${cell.note}
                   </div>
                 ` : ""}
               </div>
 
-              <div class="space-y-1.5">
+              <div class="space-y-0.5 sm:space-y-1.5">
                 ${renderStatusRow("Davi", "Davi", cell.daviStatus, cell.daviOncall, cell.manualDavi)}
-                ${renderStatusRow("Eduardo (Mesquita)", "Eduardo", cell.eduardoStatus, cell.eduardoOncall, cell.manualEduardo)}
+                ${renderStatusRow(eduardoLabel, "Eduardo", cell.eduardoStatus, cell.eduardoOncall, cell.manualEduardo)}
               </div>
             </article>
           `;
